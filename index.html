@@ -177,6 +177,10 @@
   .reply-bar .txt { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     border-left: 3px solid #0aa88f; padding-left: 8px; }
   .reply-bar button { background: none; border: none; color: #8fa5c2; font-size: 18px; cursor: pointer; }
+  .seen-label {
+    align-self: flex-end; color: #8fa5c2; font-size: 12px;
+    margin: -6px 6px 2px 0; padding-right: 2px;
+  }
   .warn {
     align-self: center; text-align: center; color: #fbbf24; font-size: 14px;
     padding: 4px 10px; max-width: 92%;
@@ -255,6 +259,14 @@ function addSys(text, big, small) {
 }
 const msgEls = new Map(); // mid -> element
 let replyTo = null; // {mid, text}
+let lastOwnBubble = null;
+function showSeen() {
+  if (!lastOwnBubble) return;
+  let lab = chatEl.querySelector(".seen-label");
+  if (!lab) { lab = document.createElement("div"); lab.className = "seen-label"; lab.textContent = "Seen"; }
+  lastOwnBubble.after(lab);
+  scrollChat();
+}
 function addBubble(text, who, mid, quoteText) {
   const d = document.createElement("div");
   d.className = "bubble " + who;
@@ -266,6 +278,7 @@ function addBubble(text, who, mid, quoteText) {
   d.dataset.mid = mid || "";
   d.dataset.text = text;
   if (mid) msgEls.set(mid, d);
+  if (who === "me") lastOwnBubble = d;
   attachBubbleGestures(d);
   chatEl.appendChild(d); scrollChat();
   return d;
@@ -276,15 +289,20 @@ function addWarn(text) {
   chatEl.appendChild(d); scrollChat();
 }
 /* ---- content filter: links, phone numbers, bad words ---- */
-const BAD_WORDS = ["মাদারচোদ","মাদারচুদ","বানচোদ","বাঞ্চোদ","খানকি","মাগি","চুদ","চোদ","বাল","শালা","হারামি","হারামজাদা","কুত্তা","কুকুরের বাচ্চা","শুয়োর","শুয়ার","বেশ্যা","রেন্ডি","পতিতা","নোংরা","অশ্লীল","fuck","shit","bitch","bastard","asshole","dick","pussy","whore","slut","motherfucker","fucker","porn","sex chat","nude","naked"];
+const BAD_WORDS = ["মাদারচোদ","মাদারচুদ","বানচোদ","বাঞ্চোদ","খানকি","মাগি","চুদ","চোদ","শালা","হারামি","হারামজাদা","কুত্তা","কুকুরেরবাচ্চা","শুয়োর","শুয়ার","বেশ্যা","রেন্ডি","রান্ডি","পতিতা","নোংরা","অশ্লীল","পুটকি","ধন","নুনু","গান্ডু","হেডা","বিচি","madarchod","madarchud","banchod","banchud","khanki","harami","haramjada","haramzada","kutta","shuyar","shuyor","beshya","rendi","randi","putki","gandu","heda","bichi","chutiya","chutia","bhosdi","lawra","laura","fuck","shit","bitch","bastard","asshole","dick","pussy","whore","slut","motherfucker","fucker","porn","sexchat","nude","naked"];
+const BAD_TOKENS = ["বাল","bal","sala","magi","chud","chod","chuda","chudi","dhon","nunu","lund","sex","imo"];
 function checkBlocked(text) {
-  const t = text.toLowerCase();
-  if (/(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|io|bd|info|xyz|me|co|app|site|online|link|gg|tv|ly)\b|t\.me\/|wa\.me\/|facebook\.com|fb\.com|instagram\.com|youtube\.com|youtu\.be|telegram|whatsapp|imo\b)/i.test(t))
+  const raw = String(text || "");
+  const t = raw.toLowerCase().replace(/[\u200b-\u200d\ufeff]/g, "");
+  const compact = t.replace(/[^a-z0-9\u0980-\u09ff]/g, "");
+  const tokens = t.split(/[^a-z0-9\u0980-\u09ff]+/).filter(Boolean);
+  if (/(https?:\/\/|www\.|www\s|hxxps?:|\b[a-z0-9-]+\s*(\.|\bdot\b)\s*(com|net|org|io|bd|info|xyz|me|co|app|site|online|link|gg|tv|ly)\b|t\s*(\.|\bdot\b)\s*me\b|wa\s*(\.|\bdot\b)\s*me\b|facebook|fb\.com|instagram|youtube|youtu\.be|telegram|whatsapp)/i.test(t))
     return "লিংক পাঠানো যাবে না।";
-  const digits = text.replace(/[^0-9০-৯]/g, "");
+  const digits = raw.replace(/[^0-9০-৯]/g, "");
   const asciiDigits = digits.replace(/[০-৯]/g, (c) => "০১২৩৪৫৬৭৮৯".indexOf(c));
   if (asciiDigits.length >= 7) return "মোবাইল নম্বর পাঠানো যাবে না।";
-  for (const w of BAD_WORDS) if (t.includes(w)) return "গালি বা বাজে শব্দ পাঠানো যাবে না।";
+  for (const w of BAD_WORDS) if (compact.includes(w)) return "গালি বা বাজে শব্দ পাঠানো যাবে না।";
+  for (const w of BAD_TOKENS) if (tokens.includes(w)) return "গালি বা বাজে শব্দ পাঠানো যাবে না।";
   return null;
 }
 /* ---- swipe to reply + long-press reactions ---- */
@@ -405,7 +423,7 @@ const handlers = {
   onReady() { render(); },
   onOnline(n) { setOnline(n); },
   onMatched() {
-    uiState = "chatting"; chatEl.innerHTML = ""; msgEls.clear(); clearReply(); hideReactBar();
+    uiState = "chatting"; chatEl.innerHTML = ""; msgEls.clear(); clearReply(); hideReactBar(); lastOwnBubble = null;
     addSys("Someone is here! Start your conversation.", true, "ভদ্রভাবে কথা বলো। ব্যক্তিগত তথ্য দিও না।");
     render(); inputEl.focus();
   },
@@ -414,9 +432,11 @@ const handlers = {
     const text = typeof m === "string" ? m : (m.text || "");
     const mid = typeof m === "string" ? null : m.mid;
     const quote = typeof m === "string" ? null : m.quote;
-    if (checkBlocked(text)) { addWarn("⚠️ অপরিচিত জন লিংক/নম্বর/বাজে শব্দ পাঠাতে চেয়েছিল — ব্লক করা হয়েছে।"); return; }
+    if (checkBlocked(text) || (quote && checkBlocked(quote))) { addWarn("⚠️ অপরিচিত জন লিংক/নম্বর/বাজে শব্দ পাঠাতে চেয়েছিল — ব্লক করা হয়েছে।"); return; }
     addBubble(text, "them", mid, quote);
+    if (transport) transport.seen(mid);
   },
+  onSeen() { showSeen(); },
   onReact(mid, emoji) {
     const el = msgEls.get(mid);
     if (el) setReaction(el, emoji);
@@ -453,10 +473,10 @@ $("reportBtn").addEventListener("click", () => { if (transport) transport.end(tr
 function sendCurrent() {
   const text = inputEl.value.trim();
   if (!text || uiState !== "chatting" || !transport) return;
-  const blocked = checkBlocked(text);
+  const quote = replyTo ? replyTo.text.slice(0, 120) : null;
+  const blocked = checkBlocked(text) || (quote ? checkBlocked(quote) : null);
   if (blocked) { addWarn("⚠️ " + blocked); return; }
   const mid = randHex(8);
-  const quote = replyTo ? replyTo.text.slice(0, 120) : null;
   transport.send({ text, mid, quote });
   addBubble(text, "me", mid, quote);
   clearReply();
@@ -509,6 +529,7 @@ class WsTransport {
       else if (m.t === "matched") handlers.onMatched();
       else if (m.t === "msg") handlers.onMsg({ text: String(m.text || ""), mid: m.mid || null, quote: m.quote || null });
       else if (m.t === "react") handlers.onReact(m.mid, m.emoji);
+      else if (m.t === "seen") handlers.onSeen();
       else if (m.t === "typing") handlers.onTyping();
       else if (m.t === "ended") handlers.onEnded(m.reason || "partner");
     };
@@ -525,6 +546,7 @@ class WsTransport {
   cancel() { this.sendRaw({ t: "cancel" }); }
   send(m) { this.sendRaw({ t: "msg", text: m.text, mid: m.mid, quote: m.quote }); }
   react(mid, emoji) { this.sendRaw({ t: "react", mid, emoji }); }
+  seen(mid) { this.sendRaw({ t: "seen", mid }); }
   typing() { this.sendRaw({ t: "typing" }); }
   end(report) { this.sendRaw({ t: report ? "report" : "end" }); }
 }
@@ -672,6 +694,10 @@ class MqttTransport {
     if (this.state === "chatting" && this.room)
       this.pub(MQTT_NS + "/room/" + this.room, { kind: "react", from: this.myId, mid, emoji }, 1);
   }
+  seen(mid) {
+    if (this.state === "chatting" && this.room)
+      this.pub(MQTT_NS + "/room/" + this.room, { kind: "seen", from: this.myId, mid }, 1);
+  }
   typing() {
     if (this.state === "chatting" && this.room)
       this.pub(MQTT_NS + "/room/" + this.room, { kind: "typing", from: this.myId });
@@ -761,6 +787,8 @@ class MqttTransport {
           try { const o = JSON.parse(plain); if (o && typeof o.text === "string") { text = o.text; quote = o.quote || null; } } catch (e) {}
           handlers.onMsg({ text, mid: m.mid || null, quote });
         });
+      } else if (m.kind === "seen") {
+        handlers.onSeen();
       } else if (m.kind === "react") {
         if (m.mid && REACTIONS.includes(m.emoji)) handlers.onReact(m.mid, m.emoji);
       } else if (m.kind === "typing") handlers.onTyping();
