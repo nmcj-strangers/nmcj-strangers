@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NMCJ Strangers</title>
+<meta name="description" content="Anonymous chat with a stranger from your college. No account, no name.">
+<meta name="theme-color" content="#0b1220">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: #0b1220; color: #e8eef7; display: flex; flex-direction: column;
+    height: 100dvh; overflow: hidden;
+  }
+  /* ---------- top bar ---------- */
+  .topbar {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 10px 14px; background: #0d1626; border-bottom: 1px solid #1b2942;
+  }
+  .logo-pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: #0aa88f; color: #04241d; font-weight: 800; font-size: 17px;
+    padding: 7px 16px; border-radius: 10px; letter-spacing: .2px; white-space: nowrap;
+  }
+  .logo-pill .inf { font-size: 20px; line-height: 1; }
+  .online { display: inline-flex; align-items: center; gap: 6px; color: #9fb3cc; font-size: 14px; white-space: nowrap; }
+  .online .dot { width: 9px; height: 9px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 8px #22c55e88; }
+  .online .dot.off { background: #64748b; box-shadow: none; }
+  .topbar .spacer { flex: 1; }
+  .privacy-btn {
+    background: #16233a; color: #c9d8ee; border: 1px solid #26395c; border-radius: 10px;
+    padding: 8px 14px; font-size: 14px; cursor: pointer; display: inline-flex; gap: 7px; align-items: center;
+  }
+  .privacy-btn:active { background: #1d2f4e; }
+  .icon-btn {
+    background: #16233a; color: #c9d8ee; border: 1px solid #26395c; border-radius: 10px;
+    width: 40px; height: 38px; font-size: 17px; cursor: pointer; display: inline-flex;
+    align-items: center; justify-content: center;
+  }
+  .icon-btn:disabled { opacity: .35; cursor: default; }
+  /* ---------- stranger header ---------- */
+  .stranger-bar {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 14px; background: #0b1220;
+  }
+  .stranger-info { min-width: 0; }
+  .stranger-name { font-size: 21px; font-weight: 700; }
+  .stranger-status { font-size: 14px; color: #8fa5c2; margin-top: 2px; display: flex; align-items: center; gap: 6px; }
+  .stranger-status .dot { width: 8px; height: 8px; border-radius: 50%; background: #64748b; flex: none; }
+  .stranger-status .dot.on { background: #22c55e; }
+  .stranger-status .dot.wait { background: #f59e0b; }
+  .stranger-bar .spacer { flex: 1; }
+  .btn {
+    border-radius: 10px; padding: 11px 18px; font-size: 15px; font-weight: 700;
+    cursor: pointer; border: 1px solid transparent; white-space: nowrap;
+  }
+  .btn-end { background: transparent; color: #e8eef7; border-color: #33507e; }
+  .btn-end:active { background: #16233a; }
+  .btn-find { background: #0aa88f; color: #04241d; }
+  .btn-find:active { background: #0cc7a8; }
+  .btn:disabled { opacity: .4; cursor: default; }
+  /* ---------- chat area ---------- */
+  .chat {
+    flex: 1; overflow-y: auto; padding: 18px 14px 12px;
+    display: flex; flex-direction: column; gap: 8px;
+    background: radial-gradient(1200px 500px at 50% -10%, #12203a 0%, #0b1220 60%);
+  }
+  .sys {
+    align-self: center; text-align: center; color: #a9bede; font-size: 15px;
+    padding: 10px 6px; max-width: 92%; line-height: 1.5;
+  }
+  .sys.big { font-size: 19px; font-weight: 700; color: #dbe7f7; padding-top: 26px; }
+  .sys small { display: block; color: #7e93b3; font-size: 13px; margin-top: 6px; font-weight: 400; }
+  .bubble {
+    max-width: 80%; padding: 10px 14px; border-radius: 18px; font-size: 16px;
+    line-height: 1.45; word-break: break-word; white-space: pre-wrap;
+  }
+  .bubble.me { align-self: flex-end; background: #0aa88f; color: #03211b; border-bottom-right-radius: 5px; }
+  .bubble.them { align-self: flex-start; background: #1b2942; color: #e8eef7; border-bottom-left-radius: 5px; }
+  .typing {
+    align-self: flex-start; color: #8fa5c2; font-size: 13px; font-style: italic;
+    padding: 2px 6px; min-height: 20px; visibility: hidden;
+  }
+  .typing.show { visibility: visible; }
+  .spinner {
+    width: 34px; height: 34px; margin: 26px auto 4px; border-radius: 50%;
+    border: 4px solid #1b2942; border-top-color: #0aa88f; animation: spin .9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .start-btn {
+    align-self: center; margin-top: 18px; background: #0aa88f; color: #04241d;
+    border: none; border-radius: 999px; padding: 16px 44px; font-size: 19px;
+    font-weight: 800; cursor: pointer; box-shadow: 0 8px 28px #0aa88f44;
+  }
+  .start-btn:active { background: #0cc7a8; }
+  .start-btn:disabled { opacity: .45; cursor: default; box-shadow: none; }
+  .radar {
+    width: 92px; height: 92px; margin: 34px auto 6px; border-radius: 50%;
+    border: 2px solid #0aa88f; position: relative;
+    animation: pulse 1.6s ease-out infinite;
+  }
+  .radar::before, .radar::after {
+    content: ""; position: absolute; border-radius: 50%; border: 2px solid #0aa88f66;
+  }
+  .radar::before { inset: 16px; }
+  .radar::after { inset: 34px; background: #0aa88f; border: none; }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 #0aa88f55; }
+    100% { box-shadow: 0 0 0 34px #0aa88f00; }
+  }
+  /* ---------- input ---------- */
+  .inputbar {
+    display: flex; gap: 10px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    background: #0d1626; border-top: 1px solid #1b2942; align-items: flex-end;
+  }
+  .inputbar textarea {
+    flex: 1; background: #111e33; color: #e8eef7; border: 1px solid #26395c;
+    border-radius: 22px; padding: 12px 16px; font-size: 16px; font-family: inherit;
+    resize: none; max-height: 110px; outline: none; line-height: 1.4;
+  }
+  .inputbar textarea:focus { border-color: #0aa88f; }
+  .inputbar textarea:disabled { opacity: .45; }
+  .send-btn {
+    background: #0aa88f; color: #04241d; border: none; border-radius: 50%;
+    width: 48px; height: 48px; font-size: 20px; cursor: pointer; flex: none;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .send-btn:disabled { opacity: .4; cursor: default; }
+  /* ---------- modal ---------- */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(3,7,15,.72); display: none;
+    align-items: center; justify-content: center; padding: 18px; z-index: 50;
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: #101c30; border: 1px solid #26395c; border-radius: 16px;
+    max-width: 440px; width: 100%; padding: 22px; max-height: 86dvh; overflow-y: auto;
+  }
+  .modal h2 { font-size: 19px; margin-bottom: 12px; }
+  .modal p { color: #b7c8e0; font-size: 15px; line-height: 1.65; margin-bottom: 10px; }
+  .modal .btn { width: 100%; margin-top: 8px; }
+  @media (max-width: 520px) {
+    .stranger-name { font-size: 19px; }
+    .btn { padding: 10px 13px; font-size: 14px; }
+    .logo-pill { font-size: 15px; padding: 6px 12px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <span class="logo-pill"><span class="inf">∞</span> NMCJ Strangers</span>
+  <span class="online"><span class="dot off" id="onlineDot"></span><span id="onlineText">connecting…</span></span>
+  <span class="spacer"></span>
+  <button class="icon-btn" id="reportBtn" title="Report this stranger" aria-label="Report this stranger" disabled>🚩</button>
+  <button class="privacy-btn" id="privacyBtn">🛡 Privacy</button>
+</header>
+
+<section class="stranger-bar">
+  <div class="stranger-info">
+    <div class="stranger-name">Anonymous Student</div>
+    <div class="stranger-status"><span class="dot" id="statusDot"></span><span id="statusText">Not connected yet</span></div>
+  </div>
+  <span class="spacer"></span>
+  <button class="btn btn-end" id="endBtn" disabled>End Chat</button>
+  <button class="btn btn-find" id="findBtn">Find New</button>
+</section>
+
+<main class="chat" id="chat"></main>
+<div class="typing" id="typing"></div>
+
+<footer class="inputbar">
+  <textarea id="msgInput" rows="1" placeholder="Type a message…" maxlength="2000" disabled></textarea>
+  <button class="send-btn" id="sendBtn" aria-label="Send" disabled>➤</button>
+</footer>
+
+<div class="modal-bg" id="privacyModal">
+  <div class="modal">
+    <h2>🛡 Privacy</h2>
+    <p>কোনো অ্যাকাউন্ট নেই, নাম নেই। <b>Find New</b> চাপলে আরেকজন অপরিচিত সহপাঠীর সঙ্গে জুটি বাঁধবে।</p>
+    <p>চ্যাট শেষ হলেই মেসেজ মুছে যায় — কোথাও জমা থাকে না। তবু নিজের নাম, ফোন নম্বর, ছবি বা ব্যক্তিগত তথ্য অপরিচিত কাউকে দিও না।</p>
+    <p>কেউ খারাপ আচরণ করলে 🚩 বাটনে রিপোর্ট করো — চ্যাট সঙ্গে সঙ্গে শেষ হয়ে যাবে এবং এই সেশনে তার সঙ্গে আর জুটি বাঁধবে না।</p>
+    <p>No account, no name. Messages are not saved after the chat ends. Never share personal information with a stranger.</p>
+    <button class="btn btn-find" id="privacyClose">ঠিক আছে</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   NMCJ Strangers — anonymous 1-to-1 stranger chat.
+   Two transports, same UI:
+   1) Own server (server.js): WebSocket to /ws on this host.
+   2) Static hosting (GitHub Pages etc.): public MQTT broker
+      over secure WebSocket, messages end-to-end encrypted
+      (ECDH + AES-GCM) so the public broker only sees ciphertext.
+   ============================================================ */
+const $ = (id) => document.getElementById(id);
+const chatEl = $("chat"), inputEl = $("msgInput"), typingEl = $("typing");
+
+let uiState = "idle"; // idle | searching | chatting | ended
+let transport = null;
+let typingTimer = null, lastTypingSent = 0;
+
+function scrollChat() { chatEl.scrollTop = chatEl.scrollHeight; }
+function addSys(text, big, small) {
+  const d = document.createElement("div");
+  d.className = "sys" + (big ? " big" : "");
+  d.textContent = text;
+  if (small) { const s = document.createElement("small"); s.textContent = small; d.appendChild(s); }
+  chatEl.appendChild(d); scrollChat(); return d;
+}
+function addBubble(text, who) {
+  const d = document.createElement("div");
+  d.className = "bubble " + who; d.textContent = text;
+  chatEl.appendChild(d); scrollChat();
+}
+function setStatus(text, dotClass) {
+  $("statusText").textContent = text;
+  $("statusDot").className = "dot" + (dotClass ? " " + dotClass : "");
+}
+function setOnline(n) {
+  if (n == null) { $("onlineText").textContent = "connecting…"; $("onlineDot").className = "dot off"; return; }
+  $("onlineText").textContent = n + " online";
+  $("onlineDot").className = "dot";
+}
+function render() {
+  const searching = uiState === "searching", chatting = uiState === "chatting";
+  $("findBtn").textContent = searching ? "Cancel" : "Find New";
+  $("findBtn").disabled = !transport || !transport.ready;
+  const sb = $("startBtn"); if (sb) sb.disabled = !transport || !transport.ready;
+  $("endBtn").disabled = !chatting;
+  $("reportBtn").disabled = !chatting;
+  inputEl.disabled = !chatting;
+  $("sendBtn").disabled = !chatting;
+  if (chatting) setStatus("Stranger connected", "on");
+  else if (searching) setStatus("Looking for a stranger…", "wait");
+  else if (uiState === "ended") setStatus("Stranger disconnected", "");
+  else setStatus("Not connected yet", "");
+}
+function showWelcome() {
+  chatEl.innerHTML = "";
+  addSys("👋 Welcome to NMCJ Strangers", true,
+    "হারিয়ে যাওয়া মানুষটাকে আবার খুঁজুন — নাম-পরিচয় ছাড়া কলেজের অপরিচিত সহপাঠীর সঙ্গে আড্ডা। শুধু কলেজ শিক্ষার্থীদের জন্য।");
+  const b = document.createElement("button");
+  b.className = "start-btn"; b.id = "startBtn";
+  b.textContent = "▶  Start Chat · শুরু করো";
+  b.disabled = !transport || !transport.ready;
+  b.addEventListener("click", () => $("findBtn").click());
+  chatEl.appendChild(b);
+  addSys("", false, "Start চাপলেই একজন অপরিচিত সহপাঠী খোঁজা শুরু হবে।");
+}
+function showSearching() {
+  chatEl.innerHTML = "";
+  const r = document.createElement("div"); r.className = "radar"; chatEl.appendChild(r);
+  addSys("Scanning for a stranger…", true,
+    "তুমি যেখানেই থাকো, আমরা খুঁজে দেখছি। আরেকজন Start চাপলেই জুটি বাঁধবে — বন্ধুদের লিংকটা পাঠিয়ে দাও!");
+}
+const handlers = {
+  onReady() { render(); },
+  onOnline(n) { setOnline(n); },
+  onMatched() {
+    uiState = "chatting"; chatEl.innerHTML = "";
+    addSys("Someone is here! Start your conversation.", true, "ভদ্রভাবে কথা বলো। ব্যক্তিগত তথ্য দিও না।");
+    render(); inputEl.focus();
+  },
+  onMsg(text) { hideTyping(); addBubble(text, "them"); },
+  onTyping() {
+    typingEl.textContent = "Stranger is typing…"; typingEl.classList.add("show");
+    clearTimeout(typingTimer);
+    typingTimer = setTimeout(hideTyping, 2500);
+  },
+  onEnded(reason) {
+    if (uiState !== "chatting" && uiState !== "searching") return;
+    uiState = "ended"; hideTyping();
+    const msgs = {
+      partner: "Stranger disconnected.",
+      self: "You ended the chat.",
+      reported: "Reported. Chat ended — you will not be matched with them again in this session.",
+      timeout: "Connection lost. The stranger may have left."
+    };
+    addSys(msgs[reason] || msgs.partner, false, "আবার আড্ডা দিতে Find New চাপো।");
+    render();
+  },
+  onError(text) { addSys(text); }
+};
+function hideTyping() { typingEl.classList.remove("show"); }
+
+$("findBtn").addEventListener("click", () => {
+  if (!transport || !transport.ready) return;
+  if (uiState === "searching") { transport.cancel(); uiState = "idle"; showWelcome(); render(); return; }
+  uiState = "searching"; showSearching(); render();
+  transport.find();
+});
+$("endBtn").addEventListener("click", () => { if (transport) transport.end(false); });
+$("reportBtn").addEventListener("click", () => { if (transport) transport.end(true); });
+function sendCurrent() {
+  const text = inputEl.value.trim();
+  if (!text || uiState !== "chatting" || !transport) return;
+  transport.send(text);
+  addBubble(text, "me");
+  inputEl.value = ""; inputEl.style.height = "auto";
+}
+$("sendBtn").addEventListener("click", sendCurrent);
+inputEl.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendCurrent(); }
+});
+inputEl.addEventListener("input", () => {
+  inputEl.style.height = "auto";
+  inputEl.style.height = Math.min(inputEl.scrollHeight, 110) + "px";
+  const now = Date.now();
+  if (uiState === "chatting" && transport && now - lastTypingSent > 1500) {
+    lastTypingSent = now; transport.typing();
+  }
+});
+$("privacyBtn").addEventListener("click", () => $("privacyModal").classList.add("show"));
+$("privacyClose").addEventListener("click", () => $("privacyModal").classList.remove("show"));
+$("privacyModal").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.classList.remove("show"); });
+
+/* ---------------- helpers ---------------- */
+function randHex(bytes) {
+  const a = new Uint8Array(bytes); crypto.getRandomValues(a);
+  return [...a].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+const b64enc = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const b64dec = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+/* ---------------- transport 1: own server WebSocket ---------------- */
+class WsTransport {
+  constructor(onFail) {
+    this.ready = false; this.onFail = onFail; this.gotHello = false;
+    this.connect();
+  }
+  connect() {
+    const proto = location.protocol === "https:" ? "wss:" : "ws:";
+    let ws;
+    try { ws = new WebSocket(proto + "//" + location.host + "/ws"); }
+    catch (e) { this.onFail(); return; }
+    this.ws = ws;
+    this.failTimer = setTimeout(() => { if (!this.gotHello) { try { ws.close(); } catch (e) {} this.onFail(); } }, 2500);
+    ws.onmessage = (ev) => {
+      let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m.t === "hello") {
+        this.gotHello = true; this.ready = true; clearTimeout(this.failTimer);
+        handlers.onReady(); return;
+      }
+      if (m.t === "online") handlers.onOnline(m.n);
+      else if (m.t === "matched") handlers.onMatched();
+      else if (m.t === "msg") handlers.onMsg(String(m.text || ""));
+      else if (m.t === "typing") handlers.onTyping();
+      else if (m.t === "ended") handlers.onEnded(m.reason || "partner");
+    };
+    ws.onclose = () => {
+      clearTimeout(this.failTimer);
+      if (!this.gotHello) { this.onFail(); return; }
+      this.ready = false; setOnline(null); handlers.onEnded("timeout"); render();
+      setTimeout(() => this.connect(), 3000); // server may be waking up
+    };
+    ws.onerror = () => { try { ws.close(); } catch (e) {} };
+  }
+  sendRaw(obj) { if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(obj)); }
+  find() { this.sendRaw({ t: "find" }); }
+  cancel() { this.sendRaw({ t: "cancel" }); }
+  send(text) { this.sendRaw({ t: "msg", text }); }
+  typing() { this.sendRaw({ t: "typing" }); }
+  end(report) { this.sendRaw({ t: report ? "report" : "end" }); }
+}
+
+/* ---------------- transport 2: public MQTT relay (static hosting) ---------------- */
+const MQTT_NS = "nmcj-strangers-v1";
+const MQTT_BROKERS = [
+  "wss://broker.emqx.io:8084/mqtt",
+  "wss://broker.hivemq.com:8884/mqtt",
+  "wss://test.mosquitto.org:8081/mqtt"
+];
+const MQTT_CDNS = [
+  "https://unpkg.com/mqtt@5/dist/mqtt.min.js",
+  "https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"
+];
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = src; s.onload = resolve; s.onerror = reject;
+    document.head.appendChild(s);
+  });
+}
+class MqttTransport {
+  constructor() {
+    this.ready = false;
+    this.myId = randHex(16);
+    this.state = "idle"; // idle | waiting | pairing | chatting
+    this.partner = null; this.room = null;
+    this.keyPair = null; this.myPub = null; this.sharedKey = null;
+    this.blocked = new Set(); this.avoidUntil = new Map();
+    this.seenMsgs = new Set(); this.presence = new Map();
+    this.partnerLastSeen = 0; this.pairTimer = null;
+    this.init();
+  }
+  async init() {
+    for (const cdn of MQTT_CDNS) {
+      try { await loadScript(cdn); if (window.mqtt) break; } catch (e) { /* next */ }
+    }
+    if (!window.mqtt) { handlers.onError("Connection library could not load. Check your internet and reload."); return; }
+    this.tryBroker(0);
+  }
+  tryBroker(i) {
+    if (i >= MQTT_BROKERS.length) {
+      handlers.onError("Could not connect. Check your internet and reload the page.");
+      return;
+    }
+    const client = window.mqtt.connect(MQTT_BROKERS[i], {
+      clientId: "nmcj_" + this.myId, clean: true,
+      connectTimeout: 7000, reconnectPeriod: 0, keepalive: 30
+    });
+    this.client = client;
+    let settled = false;
+    client.on("connect", () => {
+      settled = true; this.ready = true;
+      client.options.reconnectPeriod = 3000;
+      client.subscribe([MQTT_NS + "/presence", MQTT_NS + "/lobby", MQTT_NS + "/inbox/" + this.myId],
+        { qos: 0 }, () => this.publishPresence());
+      this.publishPresence();
+      clearInterval(this.presenceTimer);
+      this.presenceTimer = setInterval(() => { this.publishPresence(); this.prunePresence(); }, 4000);
+      clearInterval(this.lobbyTimer);
+      this.lobbyTimer = setInterval(() => { if (this.state === "waiting") this.publishLobby(); }, 2000);
+      clearInterval(this.pingTimer);
+      this.pingTimer = setInterval(() => this.heartbeat(), 3000);
+      handlers.onReady(); this.prunePresence();
+    });
+    client.on("message", (topic, payload) => this.onMessage(topic, payload));
+    client.on("error", () => { if (!settled) { settled = true; try { client.end(true); } catch (e) {} this.tryBroker(i + 1); } });
+    client.on("close", () => { if (this.ready) { /* mqtt.js will reconnect */ } });
+  }
+  pub(topic, obj, qos) {
+    if (this.client && this.client.connected) this.client.publish(topic, JSON.stringify(obj), { qos: qos || 0 });
+  }
+  publishPresence() { this.pub(MQTT_NS + "/presence", { id: this.myId }); this.presence.set(this.myId, Date.now()); }
+  prunePresence() {
+    const cutoff = Date.now() - 12000;
+    for (const [id, ts] of this.presence) if (ts < cutoff) this.presence.delete(id);
+    if (this.ready) handlers.onOnline(Math.max(1, this.presence.size));
+  }
+  publishLobby() { this.pub(MQTT_NS + "/lobby", { kind: "waiting", id: this.myId }); }
+  heartbeat() {
+    if ((this.state === "chatting" || this.state === "pairing") && this.room) {
+      this.pub(MQTT_NS + "/room/" + this.room, { kind: "ping", from: this.myId });
+    }
+    if (this.state === "chatting" && Date.now() - this.partnerLastSeen > 10000) {
+      this.cleanupChat(); handlers.onEnded("timeout");
+    }
+  }
+  async makeKeys() {
+    this.keyPair = null; this.myPub = null; this.sharedKey = null;
+    if (!crypto.subtle) return;
+    try {
+      this.keyPair = await crypto.subtle.generateKey(
+        { name: "ECDH", namedCurve: "P-256" }, true, ["deriveKey"]);
+      const jwk = await crypto.subtle.exportKey("jwk", this.keyPair.publicKey);
+      this.myPub = { x: jwk.x, y: jwk.y };
+    } catch (e) { this.keyPair = null; this.myPub = null; }
+  }
+  async deriveKey(pub) {
+    if (!this.keyPair || !pub || !crypto.subtle) return;
+    try {
+      const other = await crypto.subtle.importKey("jwk",
+        { kty: "EC", crv: "P-256", x: pub.x, y: pub.y },
+        { name: "ECDH", namedCurve: "P-256" }, false, []);
+      this.sharedKey = await crypto.subtle.deriveKey(
+        { name: "ECDH", public: other }, this.keyPair.privateKey,
+        { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+    } catch (e) { this.sharedKey = null; }
+  }
+  async encrypt(text) {
+    if (!this.sharedKey) return { p: text };
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv },
+      this.sharedKey, new TextEncoder().encode(text));
+    return { iv: b64enc(iv), data: b64enc(data) };
+  }
+  async decrypt(m) {
+    if (m.p != null) return String(m.p);
+    if (!this.sharedKey || !m.iv || !m.data) return null;
+    try {
+      const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64dec(m.iv) },
+        this.sharedKey, b64dec(m.data));
+      return new TextDecoder().decode(plain);
+    } catch (e) { return null; }
+  }
+  cleanupChat() {
+    if (this.room && this.client) this.client.unsubscribe(MQTT_NS + "/room/" + this.room);
+    this.state = "idle"; this.partner = null; this.room = null; this.sharedKey = null;
+    clearTimeout(this.pairTimer);
+  }
+  async find() {
+    this.cleanupChat();
+    await this.makeKeys();
+    this.state = "waiting";
+    this.publishLobby();
+  }
+  cancel() { this.cleanupChat(); }
+  async send(text) {
+    if (this.state !== "chatting" || !this.room) return;
+    const enc = await this.encrypt(text);
+    this.pub(MQTT_NS + "/room/" + this.room,
+      Object.assign({ kind: "msg", from: this.myId, mid: randHex(8) }, enc), 1);
+  }
+  typing() {
+    if (this.state === "chatting" && this.room)
+      this.pub(MQTT_NS + "/room/" + this.room, { kind: "typing", from: this.myId });
+  }
+  end(report) {
+    if (this.partner && report) this.blocked.add(this.partner);
+    if (this.room) this.pub(MQTT_NS + "/room/" + this.room,
+      { kind: report ? "report" : "end", from: this.myId }, 1);
+    this.cleanupChat();
+    handlers.onEnded(report ? "reported" : "self");
+  }
+  initiate(otherId) {
+    this.state = "pairing"; this.partner = otherId; this.room = randHex(16);
+    const room = this.room;
+    this.client.subscribe(MQTT_NS + "/room/" + room, { qos: 0 }, () => {
+      if (this.state !== "pairing" || this.room !== room) return;
+      this.pub(MQTT_NS + "/inbox/" + otherId,
+        { kind: "pair", from: this.myId, room, pub: this.myPub }, 1);
+    });
+    clearTimeout(this.pairTimer);
+    this.pairTimer = setTimeout(() => {
+      if (this.state === "pairing") {
+        this.avoidUntil.set(otherId, Date.now() + 10000);
+        this.cleanupChat(); this.state = "waiting"; this.publishLobby();
+      }
+    }, 5000);
+  }
+  async acceptPair(m) {
+    this.state = "chatting"; this.partner = m.from; this.room = m.room;
+    this.partnerLastSeen = Date.now();
+    await this.deriveKey(m.pub);
+    const room = this.room;
+    this.client.subscribe(MQTT_NS + "/room/" + room, { qos: 0 }, () => {
+      if (this.room !== room) return;
+      this.pub(MQTT_NS + "/inbox/" + m.from,
+        { kind: "pair-ack", from: this.myId, room, pub: this.myPub }, 1);
+    });
+    handlers.onMatched();
+  }
+  onMessage(topic, payload) {
+    let m; try { m = JSON.parse(payload.toString()); } catch (e) { return; }
+    if (topic === MQTT_NS + "/presence") {
+      if (m.id) { this.presence.set(m.id, Date.now()); this.prunePresence(); }
+      return;
+    }
+    if (topic === MQTT_NS + "/lobby") {
+      if (m.kind !== "waiting" || !m.id || m.id === this.myId) return;
+      if (this.state !== "waiting" || this.blocked.has(m.id)) return;
+      if ((this.avoidUntil.get(m.id) || 0) > Date.now()) return;
+      if (this.myId < m.id) this.initiate(m.id); // lower id initiates, avoids double-pairing
+      return;
+    }
+    if (topic === MQTT_NS + "/inbox/" + this.myId) {
+      if (!m.from || m.from === this.myId) return;
+      if (m.kind === "pair") {
+        if (this.blocked.has(m.from) || this.state === "chatting") {
+          this.pub(MQTT_NS + "/inbox/" + m.from, { kind: "pair-reject", from: this.myId }, 1);
+          return;
+        }
+        if (this.state === "pairing") {
+          if (this.partner === m.from && this.myId < m.from) return; // my pair wins
+          this.cleanupChat(); this.state = "waiting";
+        }
+        if (this.state === "waiting") this.acceptPair(m);
+      } else if (m.kind === "pair-ack") {
+        if (this.state === "pairing" && this.partner === m.from && this.room === m.room) {
+          clearTimeout(this.pairTimer);
+          this.state = "chatting"; this.partnerLastSeen = Date.now();
+          this.deriveKey(m.pub).then(() => handlers.onMatched());
+        }
+      } else if (m.kind === "pair-reject") {
+        if (this.state === "pairing" && this.partner === m.from) {
+          this.avoidUntil.set(m.from, Date.now() + 30000);
+          this.cleanupChat(); this.state = "waiting"; this.publishLobby();
+        }
+      }
+      return;
+    }
+    if (this.room && topic === MQTT_NS + "/room/" + this.room) {
+      if (!m.from || m.from === this.myId || m.from !== this.partner) return;
+      this.partnerLastSeen = Date.now();
+      if (m.kind === "msg") {
+        if (m.mid) { if (this.seenMsgs.has(m.mid)) return; this.seenMsgs.add(m.mid); }
+        this.decrypt(m).then((text) => { if (text != null && this.state === "chatting") handlers.onMsg(text); });
+      } else if (m.kind === "typing") handlers.onTyping();
+      else if (m.kind === "end" || m.kind === "report") {
+        this.cleanupChat(); handlers.onEnded("partner");
+      }
+    }
+  }
+}
+
+/* ---------------- choose transport ---------------- */
+(function initTransport() {
+  const params = new URLSearchParams(location.search);
+  const staticHost = /(^|\.)(github\.io|netlify\.app|vercel\.app|pages\.dev|gitlab\.io|surge\.sh|web\.app|firebaseapp\.com)$/.test(location.hostname);
+  if (params.get("mode") === "mqtt" || location.protocol === "file:" || staticHost) {
+    transport = new MqttTransport();
+  } else if (params.get("mode") === "server") {
+    transport = new WsTransport(() => handlers.onError("Server connection failed. Reload the page."));
+  } else {
+    let fellBack = false;
+    transport = new WsTransport(() => {
+      if (fellBack) return; fellBack = true;
+      transport = new MqttTransport(); render();
+    });
+  }
+})();
+
+showWelcome(); render();
+</script>
+</body>
+</html>
