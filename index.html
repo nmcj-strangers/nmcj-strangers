@@ -906,7 +906,7 @@ const NOTES_TOPIC = "nmcj-strangers-v1/notes/";
 let notesClients = []; const notesMap = new Map();
 try{ for(const n of JSON.parse(localStorage.getItem("nmcjNotesCache")||"[]")) notesMap.set(n.id,n); }catch(e){}
 function cacheNotes(){ try{ localStorage.setItem("nmcjNotesCache",JSON.stringify([...notesMap.values()].slice(-100))); }catch(e){} }
-const REACTS = [["heart","❤️"],["sad","😢"],["wow","😮"],["like","👍"],["haha","😂"]];
+const REACTS = [["like","👍"],["heart","❤️"],["haha","😂"],["sad","😢"],["wow","😮"]];
 function ownNotes(){ try{return JSON.parse(localStorage.getItem("nmcjOwnNotes")||"[]")}catch(e){return[]} }
 function saveOwn(id){ const a=ownNotes(); a.push(id); localStorage.setItem("nmcjOwnNotes",JSON.stringify(a.slice(-100))); }
 function timeAgo(ts){ const m=Math.max(1,Math.round((Date.now()-ts)/60000)); if(m<60) return m+" মিনিট আগে"; const h=Math.round(m/60); if(h<24) return h+" ঘণ্টা আগে"; return Math.round(h/24)+" দিন আগে"; }
