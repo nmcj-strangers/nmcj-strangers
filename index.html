@@ -29,6 +29,12 @@
   .online { display: inline-flex; align-items: center; gap: 6px; color: #9fb3cc; font-size: 14px; white-space: nowrap; }
   .online .dot { width: 9px; height: 9px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 8px #22c55e88; }
   .online .dot.off { background: #64748b; box-shadow: none; }
+  .statsbar {
+    display: flex; gap: 14px; flex-wrap: wrap; padding: 7px 14px;
+    background: #0a1424; border-bottom: 1px solid #1b2942;
+    color: #8fa5c2; font-size: 13px;
+  }
+  .statsbar b { color: #dbe7f7; font-weight: 700; }
   .topbar .spacer { flex: 1; }
   .privacy-btn {
     background: #16233a; color: #c9d8ee; border: 1px solid #26395c; border-radius: 10px;
@@ -201,6 +207,11 @@
   <button class="icon-btn" id="reportBtn" title="Report this stranger" aria-label="Report this stranger" disabled>🚩</button>
   <button class="privacy-btn" id="privacyBtn">🛡 Privacy</button>
 </header>
+<div class="statsbar" id="statsBar">
+  <span>👥 মোট এসেছে <b id="statVisits">…</b></span>
+  <span>💬 চ্যাট শুরু <b id="statChats">…</b></span>
+  <span>✉️ মেসেজ <b id="statMessages">…</b></span>
+</div>
 
 <section class="stranger-bar">
   <div class="stranger-info">
@@ -387,6 +398,36 @@ function setOnline(n) {
   $("onlineText").textContent = n + " online";
   $("onlineDot").className = "dot";
 }
+/* ---- public counters: numbers only, no message text is sent ---- */
+const COUNT_NS = "nmcj-strangers-2026";
+const statEls = { visits: $("statVisits"), chats: $("statChats"), messages: $("statMessages") };
+function showStat(key, value) {
+  if (statEls[key] && typeof value === "number") statEls[key].textContent = value.toLocaleString("en-US");
+}
+async function countHit(key) {
+  try {
+    const r = await fetch("https://abacus.jasoncameron.dev/hit/" + COUNT_NS + "/" + key);
+    const j = await r.json();
+    showStat(key, j.value);
+    return j.value;
+  } catch (e) { return null; }
+}
+async function countGet(key) {
+  try {
+    const r = await fetch("https://abacus.jasoncameron.dev/get/" + COUNT_NS + "/" + key);
+    const j = await r.json();
+    showStat(key, typeof j.value === "number" ? j.value : 0);
+  } catch (e) { /* counter service down: chat still works */ }
+}
+async function initCounters() {
+  let firstVisit = false;
+  try {
+    if (!localStorage.getItem("nmcj-visited")) { localStorage.setItem("nmcj-visited", "1"); firstVisit = true; }
+  } catch (e) { firstVisit = true; }
+  if (firstVisit) await countHit("visits"); else await countGet("visits");
+  countGet("chats"); countGet("messages");
+}
+initCounters();
 function render() {
   const searching = uiState === "searching", chatting = uiState === "chatting";
   $("findBtn").textContent = searching ? "Cancel" : "Find New";
@@ -423,6 +464,7 @@ const handlers = {
   onReady() { render(); },
   onOnline(n) { setOnline(n); },
   onMatched() {
+    countHit("chats");
     uiState = "chatting"; chatEl.innerHTML = ""; msgEls.clear(); clearReply(); hideReactBar(); lastOwnBubble = null;
     addSys("Someone is here! Start your conversation.", true, "ভদ্রভাবে কথা বলো। ব্যক্তিগত তথ্য দিও না।");
     render(); inputEl.focus();
@@ -478,6 +520,7 @@ function sendCurrent() {
   if (blocked) { addWarn("⚠️ " + blocked); return; }
   const mid = randHex(8);
   transport.send({ text, mid, quote });
+  countHit("messages");
   addBubble(text, "me", mid, quote);
   clearReply();
   inputEl.value = ""; inputEl.style.height = "auto";
