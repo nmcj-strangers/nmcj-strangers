@@ -242,6 +242,8 @@
   .stranger-name{font-size:11px}.stranger-status{font-size:9px}.stranger-bar{gap:4px;margin:8px 6px;padding:6px}.stranger-bar .btn{padding:6px 6px;font-size:10px}.stranger-bar::before{width:28px;height:28px;font-size:14px}
   .bubble{font-size:16px}
   .sys.big{font-size:15px;white-space:nowrap}.sys small{font-size:13px;white-space:nowrap}
+  .sys{white-space:normal}.sys.big{font-size:20px;white-space:normal}.sys small{font-size:15px;white-space:normal}
+  .sys.matched{font-size:15px;white-space:nowrap}.sys.matched small{font-size:13px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -310,7 +312,7 @@ let typingTimer = null, lastTypingSent = 0;
 function scrollChat() { chatEl.scrollTop = chatEl.scrollHeight; }
 function addSys(text, big, small) {
   const d = document.createElement("div");
-  d.className = "sys" + (big ? " big" : "");
+  d.className = "sys" + (big ? " big" : "") + (text.startsWith("Someone is here") ? " matched" : "");
   d.textContent = text;
   if (small) { const s = document.createElement("small"); s.textContent = small; d.appendChild(s); }
   chatEl.appendChild(d); scrollChat(); return d;
