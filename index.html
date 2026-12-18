@@ -218,6 +218,22 @@
   .notes-input{display:flex;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
   .notes-input textarea{flex:1;background:#111e33;color:#fff;border:1px solid #26395c;border-radius:16px;padding:12px 14px;font-size:16px;font-family:inherit;resize:none;outline:none}
   .notes-send{background:#0aa88f;color:#04241d;border:none;border-radius:16px;padding:0 20px;font-size:16px;font-weight:800;cursor:pointer}
+
+  .stranger-bar{margin:8px 10px;border:1px solid #2b4a8a;border-radius:18px;background:rgba(8,20,48,.78);padding:10px 12px;flex-wrap:nowrap}
+  .stranger-bar::before{content:"👤";width:46px;height:46px;flex:none;border-radius:50%;background:#13294f;border:2px solid #3b6bc4;display:flex;align-items:center;justify-content:center;font-size:24px}
+  .stranger-name{font-size:19px;white-space:nowrap}
+  .btn{border-radius:999px;padding:10px 14px;font-size:14px}
+  .btn-end{background:linear-gradient(180deg,#f0445c,#c81e3a)}
+  .btn-find{background:linear-gradient(180deg,#14c8b0,#078a7c);color:#fff;border:1px solid #2ee6cf}
+  .bubble{position:relative;border:1px solid #2b4a8a;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+  .bubble.me{background:linear-gradient(135deg,#12bfa8,#078a7c);color:#fff;margin-left:56px}
+  .bubble.them{margin-left:56px;background:rgba(10,28,64,.94)}
+  .bubble.them::before{content:"👤";position:absolute;left:-56px;bottom:0;width:44px;height:44px;border-radius:50%;background:#13294f;border:2px solid #3b6bc4;display:flex;align-items:center;justify-content:center;font-size:22px}
+  .msg-time{display:block;text-align:right;font-size:12px;opacity:.75;margin-top:4px}
+  .seen-label{color:#7dd3fc}
+  .typing{color:#cbd5e1;font-size:14px;padding-left:16px}
+  .chat{min-height:0}
+  .topbar,.stranger-bar,.inputbar{flex:none}
 </style>
 </head>
 <body>
@@ -297,7 +313,7 @@ let lastOwnBubble = null;
 function showSeen() {
   if (!lastOwnBubble) return;
   let lab = chatEl.querySelector(".seen-label");
-  if (!lab) { lab = document.createElement("div"); lab.className = "seen-label"; lab.textContent = "Seen"; }
+  if (!lab) { lab = document.createElement("div"); lab.className = "seen-label"; lab.textContent = "✓✓ Seen"; }
   lastOwnBubble.after(lab);
   scrollChat();
 }
@@ -308,7 +324,7 @@ function addBubble(text, who, mid, quoteText) {
     const q = document.createElement("span"); q.className = "quote";
     q.textContent = quoteText; d.appendChild(q);
   }
-  d.appendChild(document.createTextNode(text));
+  d.appendChild(document.createTextNode(text)); const tm=document.createElement("span"); tm.className="msg-time"; tm.textContent=new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}); d.appendChild(tm);
   d.dataset.mid = mid || "";
   d.dataset.text = text;
   if (mid) msgEls.set(mid, d);
@@ -955,6 +971,7 @@ $("noteSend").addEventListener("click",async()=>{
   for(const c of notesClients) c.publish(NOTES_TOPIC+id,JSON.stringify(note),{retain:true,qos:1});
   saveOwn(id); notesMap.set(id,{id,...note}); cacheNotes(); $("noteInput").value=""; renderNotes();
 });
+if(window.visualViewport){const fit=()=>{document.body.style.height=window.visualViewport.height+"px";scrollChat();};window.visualViewport.addEventListener("resize",fit);fit();}
 </script>
 </body>
 </html>
