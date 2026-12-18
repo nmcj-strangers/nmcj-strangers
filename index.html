@@ -452,7 +452,7 @@ function showWelcome() {
   b.disabled = !transport || !transport.ready;
   b.addEventListener("click", () => $("findBtn").click());
   chatEl.appendChild(b);
-  addSys("", false, "Start চাপলেই একজন অপরিচিত সহপাঠী খোঁজা শুরু হবে।");
+  addSys("", false, "Start চাপলেই একজন অপরিচিত সহপাঠীর সঙ্গে কথা শুরু হবে — মনের সব কথা বলুন, নাম-পরিচয় ছাড়াই।");
 }
 function showSearching() {
   chatEl.innerHTML = "";
