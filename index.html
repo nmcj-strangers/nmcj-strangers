@@ -949,6 +949,10 @@ function renderNotes(){
       d.addEventListener("click",()=>{ for(const c of notesClients) c.publish(NOTES_TOPIC+n.id,"",{retain:true,qos:1}); notesMap.delete(n.id); cacheNotes(); renderNotes(); });
       row.appendChild(d);
     }
+    const seen=document.createElement("span"); seen.style.cssText="color:#8fa5c2;font-size:13px;align-self:center"; seen.textContent="👁 …";
+    const seenKey="nmcjSeen-"+n.id; const firstSeen=!localStorage.getItem(seenKey); if(firstSeen) localStorage.setItem(seenKey,"1");
+    reactCount(n.id,"seen",firstSeen).then(v=>{ seen.textContent="👁 "+v+" জন দেখেছে"; });
+    row.appendChild(seen);
     card.appendChild(row); list.appendChild(card);
   }
 }
