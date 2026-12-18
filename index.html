@@ -30,11 +30,12 @@
   .online .dot { width: 9px; height: 9px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 8px #22c55e88; }
   .online .dot.off { background: #64748b; box-shadow: none; }
   .statsbar {
-    display: flex; gap: 14px; flex-wrap: wrap; padding: 7px 14px;
+    display: flex; gap: 10px 14px; flex-wrap: wrap; padding: 8px 16px;
     background: #0a1424; border-bottom: 1px solid #1b2942;
     color: #8fa5c2; font-size: 13px;
   }
   .statsbar b { color: #dbe7f7; font-weight: 700; }
+  .statsbar span { white-space: nowrap; }
   .topbar .spacer { flex: 1; }
   .privacy-btn {
     background: #16233a; color: #c9d8ee; border: 1px solid #26395c; border-radius: 10px;
@@ -207,11 +208,6 @@
   <button class="icon-btn" id="reportBtn" title="Report this stranger" aria-label="Report this stranger" disabled>🚩</button>
   <button class="privacy-btn" id="privacyBtn">🛡 Privacy</button>
 </header>
-<div class="statsbar" id="statsBar">
-  <span>👥 মোট এসেছে <b id="statVisits">…</b></span>
-  <span>💬 চ্যাট শুরু <b id="statChats">…</b></span>
-  <span>✉️ মেসেজ <b id="statMessages">…</b></span>
-</div>
 
 <section class="stranger-bar">
   <div class="stranger-info">
@@ -400,7 +396,7 @@ function setOnline(n) {
 }
 /* ---- public counters: numbers only, no message text is sent ---- */
 const COUNT_NS = "nmcj-strangers-2026";
-const statEls = { visits: $("statVisits"), chats: $("statChats"), messages: $("statMessages") };
+const statEls = {};
 function showStat(key, value) {
   if (statEls[key] && typeof value === "number") statEls[key].textContent = value.toLocaleString("en-US");
 }
