@@ -228,7 +228,7 @@
   <span class="spacer"></span>
   <button class="icon-btn" id="reportBtn" title="Report this stranger" aria-label="Report this stranger" disabled>🚩</button>
 </header>
-<div class="entry-btns" id="entryBtns"><button class="moner-btn" id="monerBtn">মনের কথা বাক্স <span class="env">💌</span></button><button class="privacy-btn" id="privacyBtn">🛡 Privacy</button></div>
+<div class="entry-btns" id="entryBtns"><button class="moner-btn" id="monerBtn">মনের কথার বাক্স <span class="env">💌</span></button><button class="privacy-btn" id="privacyBtn">🛡 Privacy</button></div>
 
 <section class="stranger-bar">
   <div class="stranger-info">
@@ -261,7 +261,7 @@
 </div>
 
 <div class="notes-bg" id="notesBg">
-  <div class="notes-head"><span class="notes-title">মনের কথা বাক্স</span><button class="notes-close" id="notesClose">বন্ধ</button></div>
+  <div class="notes-head"><span class="notes-title">মনের কথার বাক্স</span><button class="notes-close" id="notesClose">বন্ধ</button></div>
   <div class="notes-intro">আপনার কলেজ জীবনের সবচেয়ে সুন্দর মুহূর্ত,<br>কিংবা সবচেয়ে বিষাদময় দিনের কথা।<br><span class="gold">নাম ছাড়া মনের কোণে জমে থাকা সে অনুভূতিগুলো লিখে ফেলুন।<br>সবাই দেখে রিয়েক্ট দিতে পারবে।</span></div>
   <div class="notes-list" id="notesList"></div>
   <div class="notes-input"><textarea id="noteInput" rows="1" maxlength="500" placeholder="তোমার মনের কথা লিখো..."></textarea><button class="notes-send" id="noteSend">পাঠাও</button></div>
@@ -887,8 +887,10 @@ showWelcome(); render();
 
 /* ---- মনের কথা বাক্স ---- */
 const NOTES_TOPIC = "nmcj-strangers-v1/notes/";
-let notesClient = null; const notesMap = new Map();
-const REACTS = [["heart","❤️"],["sad","😢"],["wow","😮"],["like","👍"]];
+let notesClients = []; const notesMap = new Map();
+try{ for(const n of JSON.parse(localStorage.getItem("nmcjNotesCache")||"[]")) notesMap.set(n.id,n); }catch(e){}
+function cacheNotes(){ try{ localStorage.setItem("nmcjNotesCache",JSON.stringify([...notesMap.values()].slice(-100))); }catch(e){} }
+const REACTS = [["heart","❤️"],["sad","😢"],["wow","😮"],["like","👍"],["haha","😂"]];
 function ownNotes(){ try{return JSON.parse(localStorage.getItem("nmcjOwnNotes")||"[]")}catch(e){return[]} }
 function saveOwn(id){ const a=ownNotes(); a.push(id); localStorage.setItem("nmcjOwnNotes",JSON.stringify(a.slice(-100))); }
 function timeAgo(ts){ const m=Math.max(1,Math.round((Date.now()-ts)/60000)); if(m<60) return m+" মিনিট আগে"; const h=Math.round(m/60); if(h<24) return h+" ঘণ্টা আগে"; return Math.round(h/24)+" দিন আগে"; }
@@ -918,7 +920,7 @@ function renderNotes(){
     }
     if(ownNotes().includes(n.id)){
       const d=document.createElement("button"); d.className="note-del"; d.textContent="ডিলিট";
-      d.addEventListener("click",()=>{ if(notesClient) notesClient.publish(NOTES_TOPIC+n.id,"",{retain:true,qos:1}); notesMap.delete(n.id); renderNotes(); });
+      d.addEventListener("click",()=>{ for(const c of notesClients) c.publish(NOTES_TOPIC+n.id,"",{retain:true,qos:1}); notesMap.delete(n.id); cacheNotes(); renderNotes(); });
       row.appendChild(d);
     }
     card.appendChild(row); list.appendChild(card);
@@ -926,26 +928,32 @@ function renderNotes(){
 }
 async function openNotes(){
   $("notesBg").classList.add("show"); renderNotes();
-  if(notesClient) return;
+  if(notesClients.length) return;
   if(!window.mqtt){ for(const cdn of MQTT_CDNS){ try{ await loadScript(cdn); if(window.mqtt) break; }catch(e){} } }
   if(!window.mqtt) return;
-  notesClient = window.mqtt.connect(MQTT_BROKERS[0],{clientId:"nmcj-notes-"+randHex(6),clean:true,connectTimeout:8000});
-  notesClient.on("connect",()=>notesClient.subscribe(NOTES_TOPIC+"+",{qos:1}));
-  notesClient.on("message",(topic,payload)=>{
-    const id=topic.slice(NOTES_TOPIC.length); const txt=payload.toString();
-    if(!txt){ notesMap.delete(id); renderNotes(); return; }
-    try{ const n=JSON.parse(txt); if(n && n.text && !checkBlocked(n.text)){ notesMap.set(id,{id,text:String(n.text).slice(0,500),ts:n.ts||Date.now()}); renderNotes(); } }catch(e){}
-  });
+  for(const broker of MQTT_BROKERS){
+    const client = window.mqtt.connect(broker,{clientId:"nmcj-notes-"+randHex(6),clean:true,connectTimeout:8000,reconnectPeriod:3000});
+    notesClients.push(client);
+    client.on("connect",()=>{
+      client.subscribe(NOTES_TOPIC+"+",{qos:1});
+      for(const n of notesMap.values()) client.publish(NOTES_TOPIC+n.id,JSON.stringify({text:n.text,ts:n.ts}),{retain:true,qos:1});
+    });
+    client.on("message",(topic,payload)=>{
+      const id=topic.slice(NOTES_TOPIC.length); const txt=payload.toString();
+      if(!txt){ if(notesMap.delete(id)){ cacheNotes(); renderNotes(); } return; }
+      try{ const n=JSON.parse(txt); if(n && n.text && !checkBlocked(n.text)){ notesMap.set(id,{id,text:String(n.text).slice(0,500),ts:n.ts||Date.now()}); cacheNotes(); renderNotes(); } }catch(e){}
+    });
+  }
 }
 $("monerBtn").addEventListener("click",openNotes);
 $("notesClose").addEventListener("click",()=>$("notesBg").classList.remove("show"));
 $("noteSend").addEventListener("click",async()=>{
   const text=$("noteInput").value.trim(); if(!text) return;
   const blocked=checkBlocked(text); if(blocked){ alert(blocked); return; }
-  if(!notesClient || !notesClient.connected){ alert("একটু অপেক্ষা করো, যোগাযোগ হচ্ছে…"); return; }
+  if(!notesClients.some(c=>c.connected)){ alert("একটু অপেক্ষা করো, যোগাযোগ হচ্ছে…"); return; }
   const id=randHex(8); const note={text,ts:Date.now()};
-  notesClient.publish(NOTES_TOPIC+id,JSON.stringify(note),{retain:true,qos:1});
-  saveOwn(id); notesMap.set(id,{id,...note}); $("noteInput").value=""; renderNotes();
+  for(const c of notesClients) c.publish(NOTES_TOPIC+id,JSON.stringify(note),{retain:true,qos:1});
+  saveOwn(id); notesMap.set(id,{id,...note}); cacheNotes(); $("noteInput").value=""; renderNotes();
 });
 </script>
 </body>
