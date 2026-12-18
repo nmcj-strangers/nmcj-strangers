@@ -349,8 +349,8 @@ function addWarn(text) {
   chatEl.appendChild(d); scrollChat();
 }
 /* ---- content filter: links, phone numbers, bad words ---- */
-const BAD_WORDS = ["মাদারচোদ","মাদারচুদ","বানচোদ","বাঞ্চোদ","খানকি","মাগি","চুদ","চোদ","শালা","হারামি","হারামজাদা","কুত্তা","কুকুরেরবাচ্চা","শুয়োর","শুয়ার","বেশ্যা","রেন্ডি","রান্ডি","পতিতা","নোংরা","অশ্লীল","পুটকি","ধন","নুনু","গান্ডু","হেডা","বিচি","madarchod","madarchud","banchod","banchud","khanki","harami","haramjada","haramzada","kutta","shuyar","shuyor","beshya","rendi","randi","putki","gandu","heda","bichi","chutiya","chutia","bhosdi","lawra","laura","fuck","shit","bitch","bastard","asshole","dick","pussy","whore","slut","motherfucker","fucker","porn","sexchat","nude","naked"];
-const BAD_TOKENS = ["বাল","bal","sala","magi","chud","chod","chuda","chudi","dhon","nunu","lund","sex","imo"];
+const BAD_WORDS = ["মাদারচোদ","মাদারচুদ","বানচোদ","বাঞ্চোদ","খানকি","মাগি","চুদ","চোদ","শালা","হারামি","হারামজাদা","কুত্তা","কুকুরেরবাচ্চা","শুয়োর","শুয়ার","বেশ্যা","রেন্ডি","রান্ডি","পতিতা","নোংরা","অশ্লীল","পুটকি","নুনু","গান্ডু","হেডা","বিচি","madarchod","madarchud","banchod","banchud","khanki","harami","haramjada","haramzada","kutta","shuyar","shuyor","beshya","rendi","randi","putki","gandu","heda","bichi","chutiya","chutia","bhosdi","lawra","laura","fuck","shit","bitch","bastard","asshole","dick","pussy","whore","slut","motherfucker","fucker","porn","sexchat","nude","naked"];
+const BAD_TOKENS = ["ধন","বাল","bal","sala","magi","chud","chod","chuda","chudi","dhon","nunu","lund","sex","imo"];
 function checkBlocked(text) {
   const raw = String(text || "");
   const t = raw.toLowerCase().replace(/[\u200b-\u200d\ufeff]/g, "");
